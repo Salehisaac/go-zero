@@ -1,3 +1,68 @@
+# go-zero: Teamgram fork with OpenTelemetry logs
+
+This is a fork of [zeromicro/go-zero](https://github.com/zeromicro/go-zero) for our Teamgram services. Its only addition is that `logx` can send logs straight to an OpenTelemetry collector over OTLP/gRPC, next to the normal console or file output. Nothing is written to disk for this, and no collector has to tail log files.
+
+The original go-zero README follows below the line.
+
+## Versions
+
+| Tag | Branch | Based on |
+|---|---|---|
+| `v1.8.4-teamgram.1` | `main` | teamgram/go-zero `v1.8.4-teamgram`, which includes the Teamgram cache/kv/redis patches |
+| `v1.9.2-teamgram` | `feat/logx-otel-1.9.2` | upstream go-zero `v1.9.2` |
+
+Use the tag that matches the go-zero your service already builds with.
+
+## Using it
+
+The module path is still `github.com/zeromicro/go-zero`, so point to this fork with a `replace` in your service's `go.mod`:
+
+```
+replace github.com/zeromicro/go-zero => github.com/Salehisaac/go-zero v1.9.2-teamgram
+```
+
+Leave the version off the left side (`go-zero =>`, not `go-zero v1.8.4 =>`). Otherwise the replace only applies when exactly that version is selected, and a dependency that asks for a newer go-zero makes Go ignore it without any warning.
+
+Only the `go.mod` of the module you build a binary from counts. A `replace` in an imported library is ignored.
+
+If this repository is private, set `GOPRIVATE=github.com/Salehisaac/*` wherever you build.
+
+## Sending logs to OpenTelemetry
+
+Add an `Otel` block under `Log`. If the block is there, logs are sent; leave it out and nothing changes. There is no new `Mode`, and console or file output keeps working as before.
+
+```yaml
+Log:
+  Mode: console          # console / file / volume, unchanged
+  Level: info            # applies to console and OTel alike
+  Otel:
+    Endpoint: otel-collector:4317   # collector gRPC address, host:port
+    Insecure: true                  # no TLS
+    # Headers:                      # sent as gRPC metadata, e.g. auth
+    #   authorization: "Bearer ..."
+```
+
+`Endpoint` is required once the block is there; a missing one fails at config load.
+
+### What it does
+
+- **Never blocks the caller.** Records go into an in-memory queue of 8192. When it's full, new records are dropped and counted.
+- **Batches.** Records are sent in batches of 512, or once a second, whichever comes first, gzip-compressed.
+- **Links logs to traces.** The `trace` and `span` fields that `logx.WithContext` adds become the record's trace and span IDs.
+- **Resource attributes.** `service.name` comes from `Log.ServiceName` (or the binary name when it's empty), and `host.name` from the hostname, which is the pod name on Kubernetes.
+- **Same content as console.** The same `MaxContentLength` truncation applies. On 1.9.2, values implementing `logx.Sensitive` are masked before sending, as they are on console.
+- **Starts without the collector.** If the collector is down at startup, the service still starts and logs are dropped until it's reachable.
+- **Reports losses.** The number of dropped records is printed to stderr at most once a minute.
+- **Flushes on shutdown.** zrpc and rest servers call `logx.Close()` when they stop, which sends what is left in the queue, for up to 5 seconds. Processes that never call `logx.Close()` can lose up to the last second of logs on exit.
+
+### Why it's written this way
+
+The official OpenTelemetry Go log SDK needs Go 1.25, and our services are on Go 1.21. So the exporter talks OTLP/gRPC directly, using `go.opentelemetry.io/proto/otlp`, which go-zero already depends on. After a Go upgrade it can be swapped for `otlploggrpc` plus `sdk/log`.
+
+The code is in `core/logx/otelwriter.go`, with a test against a fake collector in `core/logx/otelwriter_test.go`.
+
+---
+
 # go-zero
 <p align="center">
 <img align="center" width="150px" src="https://raw.githubusercontent.com/zeromicro/zero-doc/main/doc/images/go-zero.png">
