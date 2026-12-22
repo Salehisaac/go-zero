@@ -44,4 +44,17 @@ type LogConf struct {
 	Rotation string `json:",default=daily,options=[daily,size]"`
 	// FileTimeFormat represents the time format for file name, default is `2006-01-02T15:04:05.000Z07:00`.
 	FileTimeFormat string `json:",optional"`
+	// Otel, when set, also sends every log record to an OpenTelemetry collector over OTLP/gRPC,
+	// next to the Mode writer. Leave it out to not send.
+	Otel *OtelConf `json:",optional"`
+}
+
+// OtelConf is the OTLP/gRPC destination for logs.
+type OtelConf struct {
+	// Endpoint is the collector's gRPC address, host:port, e.g. otel-collector:4317.
+	Endpoint string
+	// Insecure sends without TLS.
+	Insecure bool `json:",optional"`
+	// Headers are sent as gRPC metadata with every export, e.g. an auth token.
+	Headers map[string]string `json:",optional"`
 }
