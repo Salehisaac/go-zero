@@ -364,18 +364,25 @@ func mergeGlobalFields(fields []LogField) []LogField {
 	return ret
 }
 
-func output(writer io.Writer, level string, val any, fields ...LogField) {
+// prepareContent cuts string content to LogConf.MaxContentLength (marking it truncated)
+// and masks Sensitive content.
+func prepareContent(val any, fields []LogField) (any, []LogField) {
 	switch v := val.(type) {
 	case string:
 		// only truncate string content, don't know how to truncate the values of other types.
 		maxLen := atomic.LoadUint32(&maxContentLength)
 		if maxLen > 0 && len(v) > int(maxLen) {
-			val = v[:maxLen]
-			fields = append(fields, truncatedField)
+			return v[:maxLen], append(fields, truncatedField)
 		}
 	case Sensitive:
-		val = v.MaskSensitive()
+		return v.MaskSensitive(), fields
 	}
+
+	return val, fields
+}
+
+func output(writer io.Writer, level string, val any, fields ...LogField) {
+	val, fields = prepareContent(val, fields)
 
 	// +3 for timestamp, level and content
 	entry := make(logEntry, len(fields)+3)

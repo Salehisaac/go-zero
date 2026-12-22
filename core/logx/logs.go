@@ -308,6 +308,13 @@ func SetUp(c LogConf) (err error) {
 		default:
 			setupWithConsole()
 		}
+
+		if err == nil && c.Otel != nil {
+			var ow Writer
+			if ow, err = newOtelWriter(c); err == nil {
+				AddWriter(ow)
+			}
+		}
 	})
 
 	return
