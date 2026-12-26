@@ -8,17 +8,18 @@ The original go-zero README follows below the line.
 
 | Tag | Branch | Based on |
 |---|---|---|
+| `v1.9.2-teamgram.1` | `feat/logx-otel-1.9.2` | upstream go-zero `v1.9.2` plus the Teamgram cache/kv/redis patches. **Use this one.** |
 | `v1.8.4-teamgram.1` | `main` | teamgram/go-zero `v1.8.4-teamgram`, which includes the Teamgram cache/kv/redis patches |
-| `v1.9.2-teamgram` | `feat/logx-otel-1.9.2` | upstream go-zero `v1.9.2` |
+| `v1.9.2-teamgram` | `feat/logx-otel-1.9.2` (older commit) | upstream go-zero `v1.9.2` **without** the Teamgram patches. Don't use it: teamgram-server and enterprise call the patched APIs. |
 
-Use the tag that matches the go-zero your service already builds with.
+Use one tag for all services. CI builds every repo in one Go workspace, so the whole build gets a single go-zero. If different repos point at different tags, the workspace build fails with "conflicting replacements".
 
 ## Using it
 
 The module path is still `github.com/zeromicro/go-zero`, so point to this fork with a `replace` in your service's `go.mod`:
 
 ```
-replace github.com/zeromicro/go-zero => github.com/Salehisaac/go-zero v1.9.2-teamgram
+replace github.com/zeromicro/go-zero => github.com/Salehisaac/go-zero v1.9.2-teamgram.1
 ```
 
 Leave the version off the left side (`go-zero =>`, not `go-zero v1.8.4 =>`). Otherwise the replace only applies when exactly that version is selected, and a dependency that asks for a newer go-zero makes Go ignore it without any warning.
