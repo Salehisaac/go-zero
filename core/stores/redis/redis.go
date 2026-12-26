@@ -90,7 +90,6 @@ type (
 	StringCmd = red.StringCmd
 	// Script is an alias of redis.Script.
 	Script = red.Script
-
 	// Hook is an alias of redis.Hook.
 	Hook = red.Hook
 	// DialHook is an alias of redis.DialHook.
@@ -102,6 +101,9 @@ type (
 
 	// Cmder is an alias of redis.Cmder.
 	Cmder = red.Cmder
+
+	// MapStringStringCmd is an alias of redis.MapStringStringCmd.
+	MapStringStringCmd = red.MapStringStringCmd
 )
 
 // MustNewRedis returns a Redis with given options.
@@ -475,18 +477,20 @@ func (s *Redis) ExistsManyCtx(ctx context.Context, keys ...string) (int64, error
 }
 
 // Expire is the implementation of redis expire command.
-func (s *Redis) Expire(key string, seconds int) error {
+func (s *Redis) Expire(key string, seconds int) (bool, error) {
 	return s.ExpireCtx(context.Background(), key, seconds)
 }
 
 // ExpireCtx is the implementation of redis expire command.
-func (s *Redis) ExpireCtx(ctx context.Context, key string, seconds int) error {
-	conn, err := getRedis(s)
-	if err != nil {
-		return err
+func (s *Redis) ExpireCtx(ctx context.Context, key string, seconds int) (val bool, err error) {
+	conn, err3 := getRedis(s)
+	if err3 != nil {
+		return false, err3
 	}
 
-	return conn.Expire(ctx, key, time.Duration(seconds)*time.Second).Err()
+	val, err = conn.Expire(ctx, key, time.Duration(seconds)*time.Second).Result()
+
+	return
 }
 
 // Expireat is the implementation of redis expireat command.
