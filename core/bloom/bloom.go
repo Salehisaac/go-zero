@@ -147,7 +147,8 @@ func (r *redisBitSet) del() error {
 
 // expire only use for testing.
 func (r *redisBitSet) expire(seconds int) error {
-	return r.store.Expire(r.key, seconds)
+	_, err := r.store.Expire(r.key, seconds)
+	return err
 }
 
 func (r *redisBitSet) set(ctx context.Context, offsets []uint) error {

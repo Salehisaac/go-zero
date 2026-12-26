@@ -893,7 +893,7 @@ func TestRedis_Persist(t *testing.T) {
 		ok, err = client.Persist("key")
 		assert.Nil(t, err)
 		assert.False(t, ok)
-		err = newRedis(client.Addr, badType()).Expire("key", 5)
+		_, err = newRedis(client.Addr, badType()).Expire("key", 5)
 		assert.NotNil(t, err)
 		_, err = client.Expire("key", 5)
 		assert.Nil(t, err)
